@@ -85,7 +85,7 @@ static void rbx_bypass_stop() {
 }
 
 static const wchar_t *kClassName = L"WaveMacroV3Wnd";
-static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 10000, kMaxBurst = 100;
+static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 20000, kBurstChunk = 25, kMaxTotalCps = 20000, kMaxBurst = 100;
 static const double kMaxBurstHz = 100.0, kMaxKeyHz = 200.0;
 enum ActMode { MODE_HOLD = 0, MODE_TOGGLE = 1 };
 enum TabId { TAB_CORE = 0, TAB_BINDS = 1, TAB_POWER = 2, TAB_PROFILES = 3, TAB_RATE = 4 };
@@ -106,14 +106,13 @@ static const ULONG_PTR kInjectTag = 0x56525458;
 #define TR(fr, en) (g_lang.load(std::memory_order_relaxed) == 1 ? (en) : (fr))
 static const int kExtraSlots = 4;
 
-// --- INLINE HOOK POUR MULTIPLIER LES CLICS SANS LAG ---
 typedef void(__stdcall* OriginalMouseFunc)(int, int, int, int);
 OriginalMouseFunc orig_mouse_func = nullptr;
 
 static void __stdcall HookedMouseFunc(int a, int b, int c, int d) {
     if (a == 0) { 
         int count = g_targetKps.load();
-        if (count > 100) count = 100;
+        if (count > 200) count = 200; // Multiplie jusqu'a 200x par clic
         for (int i = 0; i < count; i++) {
             if (orig_mouse_func) orig_mouse_func(a, b, c, d);
         }
@@ -121,7 +120,6 @@ static void __stdcall HookedMouseFunc(int a, int b, int c, int d) {
         if (orig_mouse_func) orig_mouse_func(a, b, c, d);
     }
 }
-// -----------------------------------------------------
 
 static std::atomic<int> g_extraVk[kExtraSlots] = { {'E'}, {'F'}, {0}, {0} }, g_extraScan[kExtraSlots] = { {0}, {0}, {0}, {0} };
 #define WM_VORTEX_TOGGLE_HIDE (WM_APP + 7)
@@ -746,7 +744,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     g_running.store(false); if (g_wake) SetEvent(g_wake);
-    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(hth, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
+    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(th, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
 }
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR, int show) { FreeConsole(); return wWinMain(inst, prev, GetCommandLineW(), show); }
