@@ -368,7 +368,7 @@ static DWORD WINAPI clicker_thread(LPVOID) {
                 if (!g_bypassOk.load()) { bool ok = rbx_bypass_start(); g_bypassOk.store(ok); if (!bypassLogged) { bypassLogged = true; log_line(ok ? TR(L"BYPASS actif", L"BYPASS active") : TR(L"BYPASS echoue (pattern ?)", L"BYPASS failed (pattern?)")); } }
             }
 
-            if (++resetCounter % 15 == 0) rbx_reset_focus();
+            
 
             bool keysActive = false;
             if (!g_cpsMode.load(std::memory_order_relaxed) && g_efKeys.load(std::memory_order_relaxed))
