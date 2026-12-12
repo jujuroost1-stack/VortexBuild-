@@ -100,7 +100,7 @@ static const std::vector<uint8_t> RBX_RATE_PATTERN = { 0x83, 0xB8, 0xCC, 0xCC, 0
 struct RbxBypass { HANDLE proc = nullptr; uintptr_t check_addr = 0; uintptr_t counter = 0; DWORD pid = 0; std::atomic<bool> active{ false }; std::thread reset_thread; };
 static RbxBypass g_rbx;
 static std::atomic<bool> g_softBypassOn{false};
-static std::atomic<bool> g_antiFreezeOn{false};
+static std::atomic<bool> g_bypassOk{false};
 
 static DWORD rbx_find_pid() {
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -145,6 +145,22 @@ static bool rbx_bypass_start() {
     g_rbx.proc = proc; g_rbx.pid = pid; g_rbx.check_addr = check; g_rbx.counter = check + 2; g_rbx.active.store(true);
     uint8_t nop[2] = { 0x90, 0x90 }; rbx_write(proc, check + 7, nop, 2);
     g_rbx.reset_thread = std::thread(rbx_counter_reset_loop, &g_rbx); return true;
+}
+static void rbx_reset_focus() {
+    HWND victim = FindWindowW(L"Notepad", nullptr);
+    if (!victim) victim = GetShellWindow();
+    if (!victim) return;
+    HWND roblox = nullptr;
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+        wchar_t t[256];
+        GetWindowTextW(h, t, 256);
+        if (wcsstr(t, L"Roblox")) { *reinterpret_cast<HWND*>(lp) = h; return FALSE; }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&roblox));
+    if (!roblox) return;
+    SetForegroundWindow(victim);
+    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+    SetForegroundWindow(roblox);
 }
 static void rbx_bypass_stop() {
     if (!g_rbx.active.exchange(false)) return;
@@ -435,7 +451,6 @@ static DWORD WINAPI clicker_thread(LPVOID) {
                 if (!g_bypassOk.load()) { bool ok = rbx_bypass_start(); g_bypassOk.store(ok); if (!bypassLogged) { bypassLogged = true; log_line(ok ? TR(L"BYPASS actif", L"BYPASS active") : TR(L"BYPASS echoue (pattern ?)", L"BYPASS failed (pattern?)")); } }
             }
             
-            // ANTI-FREEZE JITTER (Disabled if soft bypass is ON to allow mouse movement)
             if (!g_softBypassOn.load()) {
                 POINT mp; GetCursorPos(&mp);
                 int jx = (rand() % 7) - 3; int jy = (rand() % 7) - 3;
@@ -452,7 +467,6 @@ static DWORD WINAPI clicker_thread(LPVOID) {
             double effKps = (double)curKps;
             if (curKps > 150 || keysActive || bursting) {
                 double sinceMs = (double)(now - onSince) / qpcMs;
-                // Removed the aggressive ramp up so it hits max speed instantly
                 effKps = (double)curKps * scale;
                 if ((double)(now - healthChk) / qpcMs >= 100.0) {
                     healthChk = now; double intervalMs = 1000.0 / effKps;
