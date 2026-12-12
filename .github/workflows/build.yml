@@ -1,0 +1,18 @@
+name: Build Vortex
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compile
+        run: cl /O2 /EHsc /std:c++20 Vortex2_0_modified.cpp /link user32.lib gdi32.lib winmm.lib dwmapi.lib comdlg32.lib comctl32.lib tlhelp32.lib
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vortex-EXE
+          path: Vortex2_0_modified.exe
