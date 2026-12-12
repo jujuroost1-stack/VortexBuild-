@@ -85,7 +85,7 @@ static void rbx_bypass_stop() {
 }
 
 static const wchar_t *kClassName = L"WaveMacroV3Wnd";
-static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 5000, kMaxBurst = 100;
+static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 10000, kMaxBurst = 100;
 static const double kMaxBurstHz = 100.0, kMaxKeyHz = 200.0;
 enum ActMode { MODE_HOLD = 0, MODE_TOGGLE = 1 };
 enum TabId { TAB_CORE = 0, TAB_BINDS = 1, TAB_POWER = 2, TAB_PROFILES = 3, TAB_RATE = 4 };
@@ -746,7 +746,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     g_running.store(false); if (g_wake) SetEvent(g_wake);
-    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(th, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
+    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(hth, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
 }
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR, int show) { FreeConsole(); return wWinMain(inst, prev, GetCommandLineW(), show); }
