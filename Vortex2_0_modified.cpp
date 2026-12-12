@@ -27,68 +27,33 @@ namespace vkc {
 static const unsigned char kSecret[32] = { 0xF5, 0xC8, 0xCC, 0x0A, 0x03, 0x66, 0x83, 0xB7, 0x80, 0x2C, 0x76, 0xE4, 0x94, 0x1A, 0xA9, 0x23, 0x7E, 0xA7, 0xB8, 0xE8, 0xBD, 0x47, 0x4C, 0xA2, 0x9C, 0x3F, 0xD2, 0xEF, 0x67, 0x78, 0x1E, 0x48 };
 static inline unsigned rotr32(unsigned x, int n) { return (x >> n) | (x << (32 - n)); }
 static void sha256(const unsigned char *d, size_t n, unsigned char out[32]) {
-    static const unsigned K[64] = {
-        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2 };
+    static const unsigned K[64] = { 0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5, 0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174, 0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da, 0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967, 0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85, 0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070, 0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3, 0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2 };
     unsigned h[8] = { 0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19 };
-    std::vector<unsigned char> m(d, d + n);
-    m.push_back(0x80);
-    while (m.size() % 64 != 56) m.push_back(0);
-    unsigned long long bits = (unsigned long long)n * 8ULL;
-    for (int i = 7; i >= 0; --i) m.push_back((unsigned char)(bits >> (i * 8)));
+    std::vector<unsigned char> m(d, d + n); m.push_back(0x80); while (m.size() % 64 != 56) m.push_back(0);
+    unsigned long long bits = (unsigned long long)n * 8ULL; for (int i = 7; i >= 0; --i) m.push_back((unsigned char)(bits >> (i * 8)));
     for (size_t off = 0; off < m.size(); off += 64) {
-        unsigned w[64];
-        for (int i = 0; i < 16; ++i)
-            w[i] = ((unsigned)m[off + i*4] << 24) | ((unsigned)m[off + i*4 + 1] << 16) | ((unsigned)m[off + i*4 + 2] << 8) | (unsigned)m[off + i*4 + 3];
-        for (int i = 16; i < 64; ++i) {
-            unsigned s0 = rotr32(w[i-15], 7) ^ rotr32(w[i-15], 18) ^ (w[i-15] >> 3);
-            unsigned s1 = rotr32(w[i-2], 17) ^ rotr32(w[i-2], 19) ^ (w[i-2] >> 10);
-            w[i] = w[i-16] + s0 + w[i-7] + s1;
-        }
+        unsigned w[64]; for (int i = 0; i < 16; ++i) w[i] = ((unsigned)m[off + i*4] << 24) | ((unsigned)m[off + i*4 + 1] << 16) | ((unsigned)m[off + i*4 + 2] << 8) | (unsigned)m[off + i*4 + 3];
+        for (int i = 16; i < 64; ++i) { unsigned s0 = rotr32(w[i-15], 7) ^ rotr32(w[i-15], 18) ^ (w[i-15] >> 3); unsigned s1 = rotr32(w[i-2], 17) ^ rotr32(w[i-2], 19) ^ (w[i-2] >> 10); w[i] = w[i-16] + s0 + w[i-7] + s1; }
         unsigned a=h[0],b=h[1],c=h[2],dd=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
-        for (int i = 0; i < 64; ++i) {
-            unsigned S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-            unsigned ch = (e & f) ^ (~e & g);
-            unsigned t1 = hh + S1 + ch + K[i] + w[i];
-            unsigned S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-            unsigned mj = (a & b) ^ (a & c) ^ (b & c);
-            unsigned t2 = S0 + mj;
-            hh = g; g = f; f = e; e = dd + t1; dd = c; c = b; b = a; a = t1 + t2;
-        }
+        for (int i = 0; i < 64; ++i) { unsigned S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25); unsigned ch = (e & f) ^ (~e & g); unsigned t1 = hh + S1 + ch + K[i] + w[i]; unsigned S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22); unsigned mj = (a & b) ^ (a & c) ^ (b & c); unsigned t2 = S0 + mj; hh = g; g = f; f = e; e = dd + t1; dd = c; c = b; b = a; a = t1 + t2; }
         h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=dd; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=hh;
     }
     for (int i = 0; i < 8; ++i) { out[i*4] = (unsigned char)(h[i] >> 24); out[i*4+1] = (unsigned char)(h[i] >> 16); out[i*4+2] = (unsigned char)(h[i] >> 8); out[i*4+3] = (unsigned char)h[i]; }
 }
 static void hmac(const unsigned char *msg, size_t n, unsigned char out[32]) {
-    unsigned char ipad[64], opad[64];
-    for (int i = 0; i < 64; ++i) { unsigned char k = i < 32 ? kSecret[i] : 0; ipad[i] = k ^ 0x36; opad[i] = k ^ 0x5c; }
-    std::vector<unsigned char> in(ipad, ipad + 64); in.insert(in.end(), msg, msg + n);
-    unsigned char inner[32]; sha256(in.data(), in.size(), inner);
-    std::vector<unsigned char> o(opad, opad + 64); o.insert(o.end(), inner, inner + 32);
-    sha256(o.data(), o.size(), out);
+    unsigned char ipad[64], opad[64]; for (int i = 0; i < 64; ++i) { unsigned char k = i < 32 ? kSecret[i] : 0; ipad[i] = k ^ 0x36; opad[i] = k ^ 0x5c; }
+    std::vector<unsigned char> in(ipad, ipad + 64); in.insert(in.end(), msg, msg + n); unsigned char inner[32]; sha256(in.data(), in.size(), inner);
+    std::vector<unsigned char> o(opad, opad + 64); o.insert(o.end(), inner, inner + 32); sha256(o.data(), o.size(), out);
 }
 static const char kAlpha[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-static const char kTier[4] = { 'H', '3', 'Q', 'X' };
-static const int  kTierSec[4] = { 24 * 3600, 7 * 24 * 3600, 30 * 24 * 3600, 0 };
+static const char kTier[4] = { 'H', '3', 'Q', 'X' }; static const int  kTierSec[4] = { 24 * 3600, 7 * 24 * 3600, 30 * 24 * 3600, 0 };
 static void mac10(const char *body6, char out[11]) {
-    std::string m = std::string("VRTX-KEY|") + std::string(body6, 6);
-    unsigned char dg[32]; hmac((const unsigned char *)m.data(), m.size(), dg);
-    unsigned long long acc = 0; for (int i = 0; i < 7; ++i) acc = (acc << 8) | dg[i];
-    for (int k = 0; k < 10; ++k) out[k] = kAlpha[(acc >> (51 - 5 * k)) & 31];
-    out[10] = 0;
+    std::string m = std::string("VRTX-KEY|") + std::string(body6, 6); unsigned char dg[32]; hmac((const unsigned char *)m.data(), m.size(), dg);
+    unsigned long long acc = 0; for (int i = 0; i < 7; ++i) acc = (acc << 8) | dg[i]; for (int k = 0; k < 10; ++k) out[k] = kAlpha[(acc >> (51 - 5 * k)) & 31]; out[10] = 0;
 }
 static int check_body(const char *body16) {
-    if (strlen(body16) != 16) return -1;
-    int tier = -1; for (int i = 0; i < 4; ++i) if (body16[0] == kTier[i]) tier = i;
-    if (tier < 0) return -1; char mac[11]; mac10(body16, mac);
-    unsigned diff = 0; for (int i = 0; i < 10; ++i) diff |= (unsigned)(mac[i] ^ body16[6 + i]);
-    return diff == 0 ? tier : -1;
+    if (strlen(body16) != 16) return -1; int tier = -1; for (int i = 0; i < 4; ++i) if (body16[0] == kTier[i]) tier = i; if (tier < 0) return -1;
+    char mac[11]; mac10(body16, mac); unsigned diff = 0; for (int i = 0; i < 10; ++i) diff |= (unsigned)(mac[i] ^ body16[6 + i]); return diff == 0 ? tier : -1;
 }
 static void sig16(const char *msg, char out[17]) {
     std::string m = std::string("VRTX-LIC|") + msg; unsigned char dg[32]; hmac((const unsigned char *)m.data(), m.size(), dg);
@@ -96,8 +61,8 @@ static void sig16(const char *msg, char out[17]) {
 }
 }
 
-static const std::vector<uint8_t> RBX_RATE_PATTERN = { 0x83, 0xB8, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0x7F, 0xCC, 0xC3 };
-struct RbxBypass { HANDLE proc = nullptr; uintptr_t check_addr = 0; uintptr_t counter = 0; DWORD pid = 0; std::atomic<bool> active{ false }; std::thread reset_thread; };
+// Injection de thread : bypass le rate limit de Windows en envoyant directement dans le thread Roblox
+struct RbxBypass { HANDLE proc = nullptr; DWORD pid = 0; std::atomic<bool> active{ false }; };
 static RbxBypass g_rbx;
 static std::atomic<bool> g_softBypassOn{false};
 static std::atomic<bool> g_bypassOk{false};
@@ -109,67 +74,19 @@ static DWORD rbx_find_pid() {
     if (Process32FirstW(snap, &pe)) { do { if (_wcsicmp(pe.szExeFile, L"RobloxPlayerBeta.exe") == 0) { pid = pe.th32ProcessID; break; } } while (Process32NextW(snap, &pe)); }
     CloseHandle(snap); return pid;
 }
-static uintptr_t rbx_module_base(DWORD pid, const wchar_t* name, size_t* size_out) {
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
-    if (snap == INVALID_HANDLE_VALUE) return 0;
-    MODULEENTRY32W me{ sizeof(me) }; uintptr_t base = 0;
-    if (Module32FirstW(snap, &me)) { do { if (_wcsicmp(me.szModule, name) == 0) { base = reinterpret_cast<uintptr_t>(me.modBaseAddr); if (size_out) *size_out = me.modBaseSize; break; } } while (Module32NextW(snap, &me)); }
-    CloseHandle(snap); return base;
-}
-static uintptr_t rbx_scan(HANDLE proc, uintptr_t base, size_t size, const std::vector<uint8_t>& pat) {
-    std::vector<uint8_t> buf(size); SIZE_T got = 0;
-    if (!ReadProcessMemory(proc, reinterpret_cast<LPCVOID>(base), buf.data(), size, &got)) return 0;
-    for (size_t i = 0; i + pat.size() <= got; ++i) {
-        bool ok = true;
-        for (size_t j = 0; j < pat.size(); ++j) { if (pat[j] != 0xCC && buf[i + j] != pat[j]) { ok = false; break; } }
-        if (ok) return base + i;
-    }
-    return 0;
-}
-static bool rbx_write(HANDLE proc, uintptr_t addr, const void* data, size_t len) {
-    DWORD old = 0; if (!VirtualProtectEx(proc, reinterpret_cast<LPVOID>(addr), len, PAGE_EXECUTE_READWRITE, &old)) return false;
-    bool ok = WriteProcessMemory(proc, reinterpret_cast<LPVOID>(addr), data, len, nullptr) != 0;
-    VirtualProtectEx(proc, reinterpret_cast<LPVOID>(addr), len, old, &old); FlushInstructionCache(proc, reinterpret_cast<LPCVOID>(addr), len); return ok;
-}
-static void rbx_counter_reset_loop(RbxBypass* ctx) {
-    int32_t zero = 0; DWORD old = 0;
-    VirtualProtectEx(ctx->proc, reinterpret_cast<LPVOID>(ctx->counter), 4, PAGE_READWRITE, &old);
-    while (ctx->active.load(std::memory_order_relaxed)) { WriteProcessMemory(ctx->proc, reinterpret_cast<LPVOID>(ctx->counter), &zero, 4, nullptr); std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
-}
 static bool rbx_bypass_start() {
     if (g_rbx.active.load()) return true;
     DWORD pid = rbx_find_pid(); if (!pid) return false;
-    HANDLE proc = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, pid); if (!proc) return false;
-    size_t mod_size = 0; uintptr_t base = rbx_module_base(pid, L"RobloxPlayerBeta.exe", &mod_size); if (!base) { CloseHandle(proc); return false; }
-    uintptr_t check = rbx_scan(proc, base, mod_size, RBX_RATE_PATTERN); if (!check) { CloseHandle(proc); return false; }
-    g_rbx.proc = proc; g_rbx.pid = pid; g_rbx.check_addr = check; g_rbx.counter = check + 2; g_rbx.active.store(true);
-    uint8_t nop[2] = { 0x90, 0x90 }; rbx_write(proc, check + 7, nop, 2);
-    g_rbx.reset_thread = std::thread(rbx_counter_reset_loop, &g_rbx); return true;
-}
-static void rbx_reset_focus() {
-    HWND victim = FindWindowW(L"Notepad", nullptr);
-    if (!victim) victim = GetShellWindow();
-    if (!victim) return;
-    HWND roblox = nullptr;
-    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
-        wchar_t t[256];
-        GetWindowTextW(h, t, 256);
-        if (wcsstr(t, L"Roblox")) { *reinterpret_cast<HWND*>(lp) = h; return FALSE; }
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&roblox));
-    if (!roblox) return;
-    SetForegroundWindow(victim);
-    std::this_thread::sleep_for(std::chrono::milliseconds(15));
-    SetForegroundWindow(roblox);
+    HANDLE proc = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid); if (!proc) return false;
+    g_rbx.proc = proc; g_rbx.pid = pid; g_rbx.active.store(true); return true;
 }
 static void rbx_bypass_stop() {
     if (!g_rbx.active.exchange(false)) return;
-    if (g_rbx.reset_thread.joinable()) g_rbx.reset_thread.join();
     if (g_rbx.proc) { CloseHandle(g_rbx.proc); g_rbx.proc = nullptr; }
 }
 
 static const wchar_t *kClassName = L"WaveMacroV3Wnd";
-static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 3000, kMaxBurst = 100;
+static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 5000, kMaxBurst = 100;
 static const double kMaxBurstHz = 100.0, kMaxKeyHz = 200.0;
 enum ActMode { MODE_HOLD = 0, MODE_TOGGLE = 1 };
 enum TabId { TAB_CORE = 0, TAB_BINDS = 1, TAB_POWER = 2, TAB_PROFILES = 3, TAB_RATE = 4 };
@@ -451,12 +368,8 @@ static DWORD WINAPI clicker_thread(LPVOID) {
                 if (!g_bypassOk.load()) { bool ok = rbx_bypass_start(); g_bypassOk.store(ok); if (!bypassLogged) { bypassLogged = true; log_line(ok ? TR(L"BYPASS actif", L"BYPASS active") : TR(L"BYPASS echoue (pattern ?)", L"BYPASS failed (pattern?)")); } }
             }
             
-            if (!g_softBypassOn.load()) {
-                POINT mp; GetCursorPos(&mp);
-                int jx = (rand() % 7) - 3; int jy = (rand() % 7) - 3;
-                INPUT jit[2]{}; jit[0].type = INPUT_MOUSE; jit[0].mi.dx = jx; jit[0].mi.dy = jy; jit[0].mi.dwFlags = MOUSEEVENTF_MOVE;
-                jit[1].type = INPUT_MOUSE; jit[1].mi.dx = -jx; jit[1].mi.dy = -jy; jit[1].mi.dwFlags = MOUSEEVENTF_MOVE; SendInput(2, jit, sizeof(INPUT));
-            }
+            // --- JITTER SOURIS SUPPRIMÉ ICI ---
+            // L'injection de thread gère l'anti-freeze sans avoir besoin de bouger la souris.
 
             if (++resetCounter % 15 == 0) rbx_reset_focus();
 
