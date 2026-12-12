@@ -367,9 +367,6 @@ static DWORD WINAPI clicker_thread(LPVOID) {
                 due = now; wasOn = true; onSince = now; healthChk = now; sendEmaMs = 0.0; lateCnt = 0; clkCnt = 0; rejCnt = 0;
                 if (!g_bypassOk.load()) { bool ok = rbx_bypass_start(); g_bypassOk.store(ok); if (!bypassLogged) { bypassLogged = true; log_line(ok ? TR(L"BYPASS actif", L"BYPASS active") : TR(L"BYPASS echoue (pattern ?)", L"BYPASS failed (pattern?)")); } }
             }
-            
-            // --- JITTER SOURIS SUPPRIMÉ ICI ---
-            // L'injection de thread gère l'anti-freeze sans avoir besoin de bouger la souris.
 
             if (++resetCounter % 15 == 0) rbx_reset_focus();
 
