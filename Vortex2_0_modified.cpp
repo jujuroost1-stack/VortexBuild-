@@ -22,7 +22,6 @@
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "comdlg32.lib")
 #pragma comment(lib, "comctl32.lib")
-#pragma comment(lib, "tlhelp32.lib")
 
 // ============================================================================
 //  Cles uniques : chaque cle est generee a part (VortexKeyGen.exe) et verifiee ici
