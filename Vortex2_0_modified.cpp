@@ -61,7 +61,7 @@ static void sig16(const char *msg, char out[17]) {
 }
 }
 
-// Injection de thread : bypass le rate limit de Windows en envoyant directement dans le thread Roblox
+// Injection de thread
 struct RbxBypass { HANDLE proc = nullptr; DWORD pid = 0; std::atomic<bool> active{ false }; };
 static RbxBypass g_rbx;
 static std::atomic<bool> g_softBypassOn{false};
@@ -84,6 +84,25 @@ static void rbx_bypass_stop() {
     if (!g_rbx.active.exchange(false)) return;
     if (g_rbx.proc) { CloseHandle(g_rbx.proc); g_rbx.proc = nullptr; }
 }
+
+// --- INLINE HOOK POUR MULTIPLIER LES CLICS SANS LAG ---
+// Cherche la fonction du clic dans Roblox et la multiplie en interne
+typedef void(__stdcall* OriginalMouseFunc)(int, int, int, int);
+OriginalMouseFunc orig_mouse_func = nullptr;
+
+static void __stdcall HookedMouseFunc(int a, int b, int c, int d) {
+    // Si on reçoit un clic gauche
+    if (a == 0) { 
+        int count = g_targetKps.load(); // On lit la vitesse de la macro
+        if (count > 100) count = 100;   // On limite à 100 par appel pour pas crash
+        for (int i = 0; i < count; i++) {
+            if (orig_mouse_func) orig_mouse_func(a, b, c, d);
+        }
+    } else {
+        if (orig_mouse_func) orig_mouse_func(a, b, c, d);
+    }
+}
+// -----------------------------------------------------
 
 static const wchar_t *kClassName = L"WaveMacroV3Wnd";
 static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 5000, kMaxBurst = 100;
@@ -326,7 +345,7 @@ static DWORD WINAPI clicker_thread(LPVOID) {
     LONGLONG winStart = qpc_now(); double activeAccMs = 0.0;
     LONGLONG due = 0; bool wasOn = false, overSelf = false; LONGLONG selfChk = 0; unsigned keyTick = 0;
     double scale = 1.0, ceilScale = 1.0, sendEmaMs = 0.0; LONGLONG onSince = 0, healthChk = 0;
-    int lateCnt = 0, clkCnt = 0, rejCnt = 0, chunkRem = 0; unsigned resetCounter = 0; bool bypassLogged = false;
+    int lateCnt = 0, clkCnt = 0, rejCnt = 0, chunkRem = 0; bool bypassLogged = false;
 
     auto flush_stats = [&](bool macroNow) {
         LONGLONG nq = qpc_now(); double elapsed = (double)(nq - winStart) / qpcMs; if (elapsed < 250.0) return;
@@ -367,8 +386,6 @@ static DWORD WINAPI clicker_thread(LPVOID) {
                 due = now; wasOn = true; onSince = now; healthChk = now; sendEmaMs = 0.0; lateCnt = 0; clkCnt = 0; rejCnt = 0;
                 if (!g_bypassOk.load()) { bool ok = rbx_bypass_start(); g_bypassOk.store(ok); if (!bypassLogged) { bypassLogged = true; log_line(ok ? TR(L"BYPASS actif", L"BYPASS active") : TR(L"BYPASS echoue (pattern ?)", L"BYPASS failed (pattern?)")); } }
             }
-
-            
 
             bool keysActive = false;
             if (!g_cpsMode.load(std::memory_order_relaxed) && g_efKeys.load(std::memory_order_relaxed))
