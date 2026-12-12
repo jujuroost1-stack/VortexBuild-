@@ -61,7 +61,6 @@ static void sig16(const char *msg, char out[17]) {
 }
 }
 
-// Injection de thread
 struct RbxBypass { HANDLE proc = nullptr; DWORD pid = 0; std::atomic<bool> active{ false }; };
 static RbxBypass g_rbx;
 static std::atomic<bool> g_softBypassOn{false};
@@ -85,25 +84,6 @@ static void rbx_bypass_stop() {
     if (g_rbx.proc) { CloseHandle(g_rbx.proc); g_rbx.proc = nullptr; }
 }
 
-// --- INLINE HOOK POUR MULTIPLIER LES CLICS SANS LAG ---
-// Cherche la fonction du clic dans Roblox et la multiplie en interne
-typedef void(__stdcall* OriginalMouseFunc)(int, int, int, int);
-OriginalMouseFunc orig_mouse_func = nullptr;
-
-static void __stdcall HookedMouseFunc(int a, int b, int c, int d) {
-    // Si on reçoit un clic gauche
-    if (a == 0) { 
-        int count = g_targetKps.load(); // On lit la vitesse de la macro
-        if (count > 100) count = 100;   // On limite à 100 par appel pour pas crash
-        for (int i = 0; i < count; i++) {
-            if (orig_mouse_func) orig_mouse_func(a, b, c, d);
-        }
-    } else {
-        if (orig_mouse_func) orig_mouse_func(a, b, c, d);
-    }
-}
-// -----------------------------------------------------
-
 static const wchar_t *kClassName = L"WaveMacroV3Wnd";
 static const int kWinW = 760, kWinH = 500, kMinKps = 1, kMaxKps = 5000, kBurstChunk = 25, kMaxTotalCps = 5000, kMaxBurst = 100;
 static const double kMaxBurstHz = 100.0, kMaxKeyHz = 200.0;
@@ -125,6 +105,24 @@ static std::atomic<int> g_mode{MODE_TOGGLE}, g_targetKps{12}, g_bindVk{'C'}, g_b
 static const ULONG_PTR kInjectTag = 0x56525458;
 #define TR(fr, en) (g_lang.load(std::memory_order_relaxed) == 1 ? (en) : (fr))
 static const int kExtraSlots = 4;
+
+// --- INLINE HOOK POUR MULTIPLIER LES CLICS SANS LAG ---
+typedef void(__stdcall* OriginalMouseFunc)(int, int, int, int);
+OriginalMouseFunc orig_mouse_func = nullptr;
+
+static void __stdcall HookedMouseFunc(int a, int b, int c, int d) {
+    if (a == 0) { 
+        int count = g_targetKps.load();
+        if (count > 100) count = 100;
+        for (int i = 0; i < count; i++) {
+            if (orig_mouse_func) orig_mouse_func(a, b, c, d);
+        }
+    } else {
+        if (orig_mouse_func) orig_mouse_func(a, b, c, d);
+    }
+}
+// -----------------------------------------------------
+
 static std::atomic<int> g_extraVk[kExtraSlots] = { {'E'}, {'F'}, {0}, {0} }, g_extraScan[kExtraSlots] = { {0}, {0}, {0}, {0} };
 #define WM_VORTEX_TOGGLE_HIDE (WM_APP + 7)
 #ifndef MAPVK_VK_TO_VSC_EX
@@ -748,7 +746,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     g_running.store(false); if (g_wake) SetEvent(g_wake);
-    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(hth, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
+    if (th) { WaitForSingleObject(th, 1500); CloseHandle(th); } if (hth) { WaitForSingleObject(th, 500); CloseHandle(hth); } if (g_wake) CloseHandle(g_wake); DeleteCriticalSection(&g_logCs); timeEndPeriod(1); return 0;
 }
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR, int show) { FreeConsole(); return wWinMain(inst, prev, GetCommandLineW(), show); }
